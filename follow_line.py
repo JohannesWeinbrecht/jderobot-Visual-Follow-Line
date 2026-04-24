@@ -55,9 +55,9 @@ def get_steering(img):
     delta_x = middle_horizon - middle_bottom
 
     if middle_bottom is None or middle_horizon is None:
-        return 0
-
-    steering = STEERING_FACTOR * delta_x
+        steering = old_w * 1.3
+    else:
+        steering = STEERING_FACTOR * delta_x
 
     print(
         f"see angle: {angle}, delta_x: {delta_x}, middle_horizon: {middle_horizon}, middle_bottom: {middle_bottom}"
@@ -67,6 +67,7 @@ def get_steering(img):
 
 
 def update(img, prev_v, prev_w, angle) -> tuple[float, float, float]:
+    old_w = w
     new_w = get_steering(img)
     
     return prev_v, new_w, angle
@@ -76,6 +77,7 @@ def update(img, prev_v, prev_w, angle) -> tuple[float, float, float]:
 v = 2
 w = 0
 angle = 0
+old_w = w
 
 img = HAL.getImage()
 WebGUI.showImage(img)
