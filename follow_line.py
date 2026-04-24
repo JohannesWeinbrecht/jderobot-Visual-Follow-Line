@@ -12,9 +12,22 @@ BOTTOM = 470
 
 DELTA_Y = HORIZON - BOTTOM
 
-STEERING_FACTOR = 0.006
+STEERING_FACTOR = 0.025
 
+def is_red(pixel) -> bool:
+    if pixel[2] >= 180 and pixel[1] < 10 and pixel[0] < 10:
+        return True
+    return False
 
+def get_horizon(img, shape) -> int:
+    height, width, _ = shape
+
+    for h in range(height):
+        if is_red(img[h, width//2]):
+            return h
+
+    print("DEFAULT HORIZON IS CHOOSEN")
+    return HORIZON
 
 def get_red_pixel(picture) -> tuple[float, float]:
     height, width, _ = picture.shape
@@ -22,20 +35,24 @@ def get_red_pixel(picture) -> tuple[float, float]:
     last_horizon = 0
 
     first_bottom = None
-    last_bottom = 0
+    last_bottom = None
 
-    for w in range(width):
-        pixel = picture[BOTTOM, w]
+    for h in range(480, HORIZON):
+        for w in range(width):
+            pixel = picture[h, w]
 
-        if pixel[2] >= 180 and pixel[1] < 10 and pixel[0] < 10:
-            if first_bottom is None:
-                first_bottom = w
-            last_bottom = w
+            if is_red(pixel):
+                if first_bottom is None:
+                    first_bottom = w
+                last_bottom = w
+
+        if first_bottom is not None and last_bottom is not None:
+            break
 
     for w in range(width):
         pixel = picture[HORIZON, w]
 
-        if pixel[2] >= 180 and pixel[1] < 10 and pixel[0] < 10:
+        if is_red(pixel):
             if first_horizon is None:
                 first_horizon = w
             last_horizon = w
@@ -52,12 +69,19 @@ def get_red_pixel(picture) -> tuple[float, float]:
 def get_steering(img):
     middle_horizon, middle_bottom = get_red_pixel(img)
 
+    delta_x_off_center = X_MIDDLE - middle_bottom
+
     delta_x = middle_horizon - middle_bottom
 
     if middle_bottom is None or middle_horizon is None:
         return 0
 
     steering = STEERING_FACTOR * delta_x
+
+    #if delta_x_off_center > 10:
+    #    steering += delta_x_off_center
+
+
 
     print(
         f"see angle: {angle}, delta_x: {delta_x}, middle_horizon: {middle_horizon}, middle_bottom: {middle_bottom}"
@@ -73,13 +97,16 @@ def update(img, prev_v, prev_w, angle) -> tuple[float, float, float]:
 
 
 
-v = 2
+v = 4
 w = 0
 angle = 0
 
 img = HAL.getImage()
 WebGUI.showImage(img)
 shape = img.shape
+
+X_MIDDLE = shape[1]//2
+
 print(f"shape {shape}")
 print(f"0, 0 {img[0,0]}")
 print(img[0, shape[1] - 1])
@@ -91,6 +118,8 @@ print(f"Horizon Color: {img[HORIZON, (shape[1]-1)//2]}")
 print(f"Bottom Color: {img[BOTTOM, (shape[1]-1)//2]}")
 get_steering(img)
 
+HORIZON = get_horizon(img, shape)
+
 
 while True:
     Frequency.tick(50)
@@ -98,17 +127,10 @@ while True:
     img = HAL.getImage()
     WebGUI.showImage(img)
 
-    shape = img.shape
-    # print(f"shape {shape}")
-    # print(f"0, 0 {img[0,0]}")
-    # print(img[0, shape[1]-1])
-    # print(img[shape[0]-1, 0])
-    # print(img[shape[0]-1, shape[1]-1])
-    # print(img[shape[0]-1, (shape[1]-1)//2])
-
     print(f"v: {v}, w: {w}, angle: {angle}")
 
     v, w, angle = update(img, v, w, angle)
 
     HAL.setV(v)
     HAL.setW(w)
+   HAL.setW(w)
